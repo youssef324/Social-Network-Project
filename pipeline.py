@@ -1,4 +1,13 @@
+print(r"""    ____  ____  ______     o-----o
+   / __ )/ __ \/_  __/    / \   / \
+  / __  / / / / / /      o---o-o---o
+ / /_/ / /_/ / / /        \ /   \ /
+/_____/\____/ /_/          o-----o
+
+ GRAPH-BASED BOT DETECTION  |  ANU  /  SNC""")
+
 # %% Data quality and reproducible account sample
+print("\n[01/06] Data quality and reproducible account sample")
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -28,6 +37,7 @@ y = df['Bot Label'].to_numpy(int)
 train, test = train_test_split(np.arange(n), test_size=.2, stratify=y, random_state=seed)
 print('Sample counts', np.bincount(y))
 # %% Shared tags and structural perturbation
+print("\n[02/06] Shared tags and structural perturbation")
 groups = {}
 for i, tags in enumerate(df.Hashtags.fillna('')):
     for tag in sorted(set(tags.casefold().replace('#','').split())):
@@ -46,6 +56,7 @@ noisy = y.copy()
 noisy[flips] = 1-noisy[flips]
 assert np.array_equal(noisy[test], y[test])
 # %% Network statistics and Gephi exports
+print("\n[03/06] Network statistics and Gephi exports")
 stats = []
 def features(graph, name):
     communities = nx.community.louvain_communities(graph, seed=seed)
@@ -76,6 +87,7 @@ summary.to_csv(out/'graph.csv', index=False)
 scale = StandardScaler().fit(X[train])
 X,Z = scale.transform(X),scale.transform(Z)
 # %% Two-layer graph convolution with manual backpropagation
+print("\n[04/06] Two-layer graph convolution with manual backpropagation")
 def fit_gcn(labels, weights):
     # S is symmetric normalized adjacency with self loops.
     # logits = S ReLU(S X W1 + b1) W2 + b2
@@ -100,6 +112,7 @@ def fit_gcn(labels, weights):
         return ((S @ np.maximum((S @ data) @ w+b,0)) @ u+c >= 0).astype(int)
     return predict
 # %% Compare fixed models, training noise and label review
+print("\n[05/06] Compare fixed models, training noise and label review")
 # Simulated trusted audit of a preselected quarter of training records.
 audit = rng.choice(train,len(train)//4,replace=False)
 reviewed = noisy.copy()
@@ -131,6 +144,7 @@ assert (scores[['TN','FP','FN','TP']].sum(axis=1)==len(test)).all()
 print(scores.round(4).to_string(index=False))
 scores.to_csv(out/'comparison.csv',index=False)
 # %% Paired views and report
+print("\n[06/06] Paired views and report")
 import textwrap
 import shutil
 # Replace with verified team credits before submission.
