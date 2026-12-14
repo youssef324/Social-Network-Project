@@ -1,7 +1,5 @@
 # Robust graph-based bot detection
 
-**Alexandria National University** · Social Network Computing · Cybersecurity
-
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/youssef324/Social-Network-Project/blob/main/Social-project.ipynb)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![NetworkX 3.7](https://img.shields.io/badge/NetworkX-3.7-176B87)
