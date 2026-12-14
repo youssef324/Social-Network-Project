@@ -1,27 +1,31 @@
 # Robust graph-based bot detection
 
-```text
-    ____  ____  ______     o-----o
-   / __ )/ __ \/_  __/    / \   / \
-  / __  / / / / / /      o---o-o---o
- / /_/ / /_/ / / /        \ /   \ /
-/_____/\____/ /_/          o-----o
-
- GRAPH-BASED BOT DETECTION  |  ANU  /  SNC
-```
-
-**Alexandria National University · Social Network Computing · Cybersecurity**
+**Alexandria National University** · Social Network Computing · Cybersecurity
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/youssef324/Social-Network-Project/blob/main/Social-project.ipynb)
-[Shared notebook](https://colab.research.google.com/drive/1Hj1gQAyGX9Vi6IPEXS9jCzznsSbHxxMC) · [Python pipeline](pipeline.py) · [Dependencies](requirements.txt)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![NetworkX 3.7](https://img.shields.io/badge/NetworkX-3.7-176B87)
+![Gephi GEXF](https://img.shields.io/badge/Gephi-GEXF-087F71)
 
-Can a detector still recognize bots when some links disappear or some training labels are wrong? This offline experiment compares logistic regression (LR) with a graph convolutional network (GCN) on the same accounts.
+How much does a bot detector depend on the connections it sees and the labels it learns from? We tested logistic regression (LR) and a graph convolutional network (GCN) on a shared-hashtag network, then measured how their predictions changed when we removed edges or introduced incorrect training labels.
 
-**Main finding.** LR had smaller F1 shifts in both tests. Both models scored close to 0.50 on the clean, balanced test set. Stability alone gives little reason to trust their predictions.
+> **Key finding**  
+> Logistic regression was more stable across both tests. Neither model reliably separated bots from humans on this sample. On clean data, the GCN falsely flagged 147 of 300 human accounts and missed 149 of 300 bots.
 
-[Run the project](#run-the-project) · [Method](#method) · [Results](#results) · [Outputs](#outputs) · [Gephi](#gephi) · [Limitations](#limitations)
+[Quick start](#quick-start) · [Notebook guide](#notebook-guide) · [Experiment design](#experiment-design) · [Results](#results) · [Generated files](#generated-files) · [Gephi](#gephi) · [Limitations](#limitations)
 
-## Run the project
+## Results at a glance
+
+| Model | Clean F1 | 5% of edges removed | 15% of training labels flipped | After label review |
+| :--- | ---: | ---: | ---: | ---: |
+| Logistic regression | 0.4842 | 0.4957 | 0.4874 | 0.4795 |
+| Graph convolutional network | 0.5050 | 0.4835 | 0.5469 | 0.4850 |
+
+We measure stability by the absolute change in F1 from the clean run. The last column shows what happened when we reviewed a quarter of the training labels after introducing errors. [See the confusion matrices and error analysis](#results).
+
+## Quick start
+
+[Shared Colab notebook](https://colab.research.google.com/drive/1Hj1gQAyGX9Vi6IPEXS9jCzznsSbHxxMC) · [Notebook source](Social-project.ipynb) · [Python script](pipeline.py) · [Pinned dependencies](requirements.txt)
 
 Use an offline copy of [Twitter Bot Detection Dataset by goyaladi](https://www.kaggle.com/datasets/goyaladi/twitter-bot-detection-dataset). Extract **bot_detection_data.csv** from the archive. The pipeline reads User ID, Hashtags and Bot Label. It requires unique account IDs after cleaning and binary labels (1 for bot, 0 for human). Keep the CSV local.
 
@@ -48,16 +52,30 @@ python pipeline.py
 
 On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`. Close the graph window if execution pauses there. Each run reuses the results directory and archives everything in it. Keep unrelated files out of that folder.
 
-## Method
+## Notebook guide
 
-| Stage | Procedure |
-| --- | --- |
-| 01 · Sample | Inspect missing values, duplicates, ID counts and class balance. Drop exact duplicates and rows missing IDs or labels. Sample 3,000 of 50,000 accounts with seed 42. |
-| 02 · Connect | Lowercase via case folding, strip hash marks and split on whitespace. Connect every pair sharing a tag once. Missing tags leave isolated nodes. Edges represent shared interests, never inferred follows. |
-| 03 · Measure | Compute degree, clustering, PageRank, core number, average neighbor degree and Louvain community size. Fit the standardizer on clean training nodes only. |
-| 04 · Fit | Use a stratified 80/20 split with 2,400 training and 600 test accounts. Both models use the same six features. The GCN also aggregates neighboring features. |
-| 05 · Stress test | Compare frozen models after edge removal. Separately retrain with corrupted labels and repeat after a simulated audit. |
-| 06 · Report | Export graph statistics, predictions summarized as confusion counts, paired network views and a two-page PDF. |
+Each code cell has a numbered ASCII header. Run the cells in order because later steps use objects created earlier.
+
+| Cell | Purpose | What to check |
+| :--- | :--- | :--- |
+| 01 · SETUP | Load dependencies and locate the CSV | The file is available in the runtime |
+| 02 · DATA | Validate records and split accounts | 2,400 training and 600 test accounts |
+| 03 · GRAPH | Build the graph and create controlled changes | The clean graph and test labels remain intact |
+| 04 · METRICS | Extract features and write Gephi files | Graph statistics for both conditions |
+| 05 · GCN | Define graph convolution and training | This cell defines a function and produces no scores |
+| 06 · TESTS | Fit and evaluate both detectors | 12 rows of results, each covering 600 predictions |
+| 07 · REPORT | Plot paired views and assemble the PDF | Confirm team credits before submission |
+| 08 · EXPORT | Download the archive | Extract the files before opening them in Gephi |
+
+## Experiment design
+
+### From records to a graph
+
+The source CSV contains 50,000 accounts. After cleaning, we draw a reproducible sample of 3,000 with seed 42. Each node represents one account. We split tags on whitespace, remove hash marks, normalize case and count each tag once per account. Accounts sharing at least one tag receive a single undirected edge. A shared tag does not establish that either account follows the other.
+
+### Features and split
+
+Both models use degree, clustering coefficient, PageRank, core number, mean neighbor degree and Louvain community size. We use a stratified 80/20 split and fit the standardizer on the clean training nodes. The GCN also uses the adjacency matrix.
 
 ### Models and evaluation
 
@@ -71,27 +89,31 @@ The experiment is transductive. Features and neighborhoods include the test node
 
 ## Results
 
+### Classification performance
+
 Reference run with seed 42. The positive class is bot. Confusion matrices use rows for actual classes and columns for predictions, ordered human then bot.
 
 | Model | Condition | Precision | Recall | F1 | TN | FP | FN | TP |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| LR | Clean | .4818 | .4867 | .4842 | 143 | 157 | 154 | 146 |
-| LR | Edges removed | .5125 | .4800 | .4957 | 163 | 137 | 156 | 144 |
-| LR | Label noise | .4915 | .4833 | .4874 | 150 | 150 | 155 | 145 |
-| LR | Noise + review | .4930 | .4667 | .4795 | 156 | 144 | 160 | 140 |
-| GCN | Clean | .5067 | .5033 | .5050 | 153 | 147 | 149 | 151 |
-| GCN | Edges removed | .5055 | .4633 | .4835 | 164 | 136 | 161 | 139 |
-| GCN | Label noise | .5147 | .5833 | .5469 | 135 | 165 | 125 | 175 |
-| GCN | Noise + review | .4834 | .4867 | .4850 | 144 | 156 | 154 | 146 |
+| LR | Clean | 0.4818 | 0.4867 | 0.4842 | 143 | 157 | 154 | 146 |
+| LR | Edges removed | 0.5125 | 0.4800 | 0.4957 | 163 | 137 | 156 | 144 |
+| LR | Label noise | 0.4915 | 0.4833 | 0.4874 | 150 | 150 | 155 | 145 |
+| LR | Noise + review | 0.4930 | 0.4667 | 0.4795 | 156 | 144 | 160 | 140 |
+| GCN | Clean | 0.5067 | 0.5033 | 0.5050 | 153 | 147 | 149 | 151 |
+| GCN | Edges removed | 0.5055 | 0.4633 | 0.4835 | 164 | 136 | 161 | 139 |
+| GCN | Label noise | 0.5147 | 0.5833 | 0.5469 | 135 | 165 | 125 | 175 |
+| GCN | Noise + review | 0.4834 | 0.4867 | 0.4850 | 144 | 156 | 154 | 146 |
 
 **Why did noisy GCN training score higher?** It caught 24 more bots but incorrectly flagged 18 more humans than the clean model. The recall gain raised F1 on this split. The audit reduced false positives for both models while increasing missed bots. Neither model improved its noisy-run F1 after review.
 
+### Network structure
+
 | Graph | Edges | Isolates | Components | Largest component | Mean clustering | Louvain groups | Modularity |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Original | 29,903 | 452 | 453 | 2,548 | .3913 | 476 | .3523 |
-| Changed | 28,408 | 452 | 453 | 2,548 | .3720 | 474 | .3571 |
+| Original | 29,903 | 452 | 453 | 2,548 | 0.3913 | 476 | 0.3523 |
+| Changed | 28,408 | 452 | 453 | 2,548 | 0.3720 | 474 | 0.3571 |
 
-## Outputs
+## Generated files
 
 Both entry points generate the following files under **results/** and bundle them into **bot-results.zip**.
 
@@ -116,4 +138,9 @@ Common tags connect unrelated people. The 452 isolates have no neighbor evidence
 
 The pipeline checks ID uniqueness, binary classes, edge counts, test-label integrity and confusion totals. Two local runs reproduced the reference metrics. To extend the study, repeat across seeds and report uncertainty.
 
-**Submission status.** The paired views are generated with NetworkX. Native Gephi exports and verified individual contributions remain pending. Replace the credits variable in the chosen entry point with the six members' confirmed roles before preparing the final PDF.
+### Submission checklist
+
+- [x] Reproduce the metrics and export both graphs.
+- [x] Generate the paired NetworkX views and PDF report.
+- [ ] Export the two native Gephi views.
+- [ ] Enter the six members’ verified contributions in `credits` and regenerate the PDF.
