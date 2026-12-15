@@ -86,12 +86,4 @@ Gephi Lite 1.1.2 views of **clean.gexf** and **changed.gexf** use the same origi
 
 The generated **bot-results.zip** contains clean, changed (removal), added, removed_reviewed and added_reviewed graphs. Check **comparison.csv** for all 16 precision, recall, F1 and TN/FP/FN/TP rows, **paired_f1.csv** for signed differences, **robustness.csv** for stability and **graph.csv** for network statistics. It also includes source.txt, views.png and report.pdf.
 
-## Team
 
-| Member | Assigned responsibilities |
-| --- | --- |
-| Joey | Overview, data preparation, validation and graph construction |
-| Afroto | Perturbations, label noise, network metrics and feature extraction |
-| Ali | Adjacency normalization, GCN, backpropagation and Adam |
-| Omar | Defense, LR, experiment design and evaluation |
-| Wesso | Interpretation, visualizations, Gephi, exports and discussion |
